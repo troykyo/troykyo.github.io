@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Image review – troykyo.net</title>
+<style>
+	:root {
+		--bg: #f4f4f2; --panel: #fff; --ink: #1f2430; --muted: #6b7280; --line: #dcdcd8;
+		--ok: #1a7f4b; --ok-bg: #e4f4ea; --bad: #b3261e; --bad-bg: #fbe9e7; --accent: #2f4fb5;
+	}
+	* { box-sizing: border-box; }
+	body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+	button, select, input { font: inherit; color: inherit; }
+	.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; }
+
+	nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 16px 12px; }
+	nav h1 { font-size: 16px; margin: 0 0 4px; }
+	#save-state { font-size: 12px; color: var(--muted); margin-bottom: 12px; min-height: 1.4em; }
+	#save-state.error { color: var(--bad); font-weight: 600; }
+	.filters { display: flex; gap: 4px; margin-bottom: 12px; }
+	.filters button { flex: 1; padding: 5px 4px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; cursor: pointer; font-size: 12px; }
+	.filters button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+	nav a { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 6px; color: inherit; text-decoration: none; font-size: 14px; }
+	nav a:hover { background: var(--bg); }
+	nav a .count { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12px; }
+	nav a .count b { color: var(--bad); }
+	nav a.done .name::after { content: " ✓"; color: var(--ok); }
+	nav .sep { border-top: 1px solid var(--line); margin: 8px 0; }
+
+	main { padding: 20px 28px 80px; max-width: 1300px; }
+	.intro { color: var(--muted); margin: 0 0 20px; max-width: 70ch; }
+	section.page { margin-bottom: 36px; scroll-margin-top: 12px; }
+	.page-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 14px; }
+	.page-head h2 { margin: 0; font-size: 20px; }
+	.page-head code { color: var(--muted); font-size: 13px; }
+	.page-head a { color: var(--accent); font-size: 13px; }
+	.page-head button { margin-left: auto; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+
+	.card { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+	.card.ok { border-color: var(--ok); }
+	.card.wrong { border-color: var(--bad); }
+	.card .thumb { display: block; width: 100%; height: 210px; background: #e9e9e6; border: 0; padding: 0; cursor: zoom-in; }
+	.card .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+	.card .missing { height: 210px; display: grid; place-items: center; background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+	.card .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+	.meta .file { font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
+	.meta .ctx { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+	.meta .ctx strong { color: var(--ink); }
+	.verdict { display: flex; gap: 8px; }
+	.verdict button { flex: 1; padding: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; cursor: pointer; font-weight: 600; }
+	.verdict .b-ok[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+	.verdict .b-wrong[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: #fff; }
+	.fix { display: grid; gap: 6px; background: var(--bad-bg); margin: 0 -12px -12px; padding: 10px 12px 12px; }
+	.fix.neutral { background: transparent; margin: 0; padding: 0; }
+	.fix label { font-size: 12px; font-weight: 600; display: grid; gap: 3px; }
+	.fix select, .fix input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-weight: 400; font-size: 14px; }
+	.empty { color: var(--muted); font-style: italic; }
+
+	dialog { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 96vh; }
+	dialog::backdrop { background: rgba(0, 0, 0, .8); }
+	dialog img { max-width: 96vw; max-height: 92vh; display: block; cursor: zoom-out; background: #fff; }
+
+	@media (max-width: 800px) {
+		.layout { grid-template-columns: 1fr; }
+		nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+		main { padding: 16px; }
+	}
+</style>
+</head>
+<body>
+<div class="layout">
+	<nav>
+		<h1>Image review</h1>
+		<div id="save-state" role="status">Loading…</div>
+		<div class="filters" id="filters">
+			<button data-f="all" aria-pressed="true">All</button>
+			<button data-f="todo" aria-pressed="false">To do</button>
+			<button data-f="wrong" aria-pressed="false">Wrong</button>
+		</div>
+		<div id="nav-list"></div>
+	</nav>
+	<main>
+		<p class="intro">Each image is shown under the page it currently sits on. Mark it <strong>Correct</strong> or <strong>Wrong</strong>; for a wrong one, pick the page it actually belongs on. Every click saves straight to <code>_image-review.json</code>.</p>
+		<div id="content"></div>
+	</main>
+</div>
+<dialog id="zoom"><img alt=""></dialog>
+
+<script>
+(function () {
+	'use strict';
+	var scan, review, filter = 'all', saveTimer = null, saving = false, dirty = false;
+	var $ = function (id) { return document.getElementById(id); };
+	var stateEl = $('save-state');
+
+	function el(tag, attrs, kids) {
+		var n = document.createElement(tag);
+		Object.keys(attrs || {}).forEach(function (k) {
+			if (k === 'text') n.textContent = attrs[k];
+			else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), attrs[k]);
+			else n.setAttribute(k, attrs[k]);
+		});
+		(kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+		return n;
+	}
+	function imgUrl(path) { return '/' + path.split('/').map(encodeURIComponent).join('/'); }
+
+	function setState(text, isError) {
+		stateEl.textContent = text;
+		stateEl.className = isError ? 'error' : '';
+	}
+	function queueSave() {
+		dirty = true;
+		setState('Saving…');
+		clearTimeout(saveTimer);
+		saveTimer = setTimeout(save, 250);
+	}
+	function save() {
+		if (saving) return;
+		saving = true; dirty = false;
+		fetch('/api/review', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(review)
+		}).then(function (r) {
+			if (!r.ok) throw new Error('HTTP ' + r.status);
+			saving = false;
+			if (dirty) save(); else setState('All changes saved');
+		}).catch(function (e) {
+			saving = false; dirty = true;
+			setState('NOT SAVED (' + e.message + ') – is the server running?', true);
+		});
+	}
+	window.addEventListener('beforeunload', function (e) { if (dirty || saving) e.preventDefault(); });
+
+	function pageOptions(select, current, exclude) {
+		[['', '— choose —'], ['@none', 'No page – remove from site'], ['@unsure', 'Not sure']].forEach(function (o) {
+			select.appendChild(el('option', { value: o[0], text: o[1] }));
+		});
+		var group = el('optgroup', { label: 'Pages' });
+		scan.pages.forEach(function (p) {
+			if (p.file !== exclude) group.appendChild(el('option', { value: p.file, text: p.title + '  (' + p.file + ')' }));
+		});
+		select.appendChild(group);
+		select.value = current || '';
+	}
+
+	function fixFields(entry, exclude, onChange, neutral) {
+		var select = el('select', { onchange: function () { entry.belongsOn = select.value; onChange(); } });
+		pageOptions(select, entry.belongsOn, exclude);
+		var note = el('input', { type: 'text', placeholder: 'optional', value: entry.note || '',
+			oninput: function () { entry.note = note.value; onChange(true); } });
+		return el('div', { class: 'fix' + (neutral ? ' neutral' : '') }, [
+			el('label', { text: 'Belongs on' }, [select]),
+			el('label', { text: 'Note' }, [note])
+		]);
+	}
+
+	function thumb(path, exists) {
+		if (!exists) return el('div', { class: 'missing', text: 'File missing' });
+		return el('button', { class: 'thumb', type: 'button', title: 'Enlarge',
+			onclick: function () { var d = $('zoom'); d.firstChild.src = imgUrl(path); d.showModal(); } },
+			[el('img', { src: imgUrl(path), alt: '', loading: 'lazy' })]);
+	}
+
+	function slotCard(slot) {
+		var card = el('div', { class: 'card' });
+		function draw() {
+			var e = review.slots[slot.id];
+			var status = e ? e.status : '';
+			card.className = 'card ' + status;
+			card.textContent = '';
+			var ctx = el('div', { class: 'ctx' });
+			if (slot.heading) {
+				ctx.appendChild(el('span', { text: 'Tile: ' }));
+				ctx.appendChild(el('strong', { text: slot.heading }));
+				if (slot.linkHref) ctx.appendChild(el('span', { text: ' → ' + slot.linkHref }));
+			} else {
+				ctx.appendChild(el('span', { text: slot.alt ? 'Alt: “' + slot.alt + '”' : 'No alt text' }));
+			}
+			function set(s) {
+				if (status === s) delete review.slots[slot.id];
+				else {
+					e = review.slots[slot.id] || { page: slot.page, image: slot.path, line: slot.line };
+					e.status = s;
+					if (s === 'ok') { delete e.belongsOn; delete e.note; }
+					review.slots[slot.id] = e;
+				}
+				queueSave(); draw(); renderNav(); applyFilter();
+			}
+			var body = el('div', { class: 'body' }, [
+				el('div', { class: 'meta' }, [
+					el('div', { class: 'file', text: slot.path + '  · line ' + slot.line }), ctx
+				]),
+				el('div', { class: 'verdict' }, [
+					el('button', { class: 'b-ok', type: 'button', 'aria-pressed': String(status === 'ok'), text: '✓ Correct', onclick: function () { set('ok'); } }),
+					el('button', { class: 'b-wrong', type: 'button', 'aria-pressed': String(status === 'wrong'), text: '✗ Wrong', onclick: function () { set('wrong'); } })
+				]),
+				status === 'wrong' ? fixFields(e, slot.page, function () { queueSave(); }) : null
+			]);
+			card.appendChild(thumb(slot.path, slot.exists));
+			card.appendChild(body);
+			card.dataset.status = status || 'todo';
+		}
+		draw();
+		return card;
+	}
+
+	function unusedCard(path) {
+		var card = el('div', { class: 'card' });
+		var e = review.unused[path] || { image: path };
+		function changed() {
+			if (e.belongsOn || e.note) review.unused[path] = e; else delete review.unused[path];
+			card.className = 'card' + (e.belongsOn ? ' ok' : '');
+			card.dataset.status = e.belongsOn ? 'ok' : 'todo';
+			queueSave(); renderNav();
+		}
+		card.className = 'card' + (e.belongsOn ? ' ok' : '');
+		card.dataset.status = e.belongsOn ? 'ok' : 'todo';
+		card.appendChild(thumb(path, true));
+		card.appendChild(el('div', { class: 'body' }, [
+			el('div', { class: 'meta' }, [el('div', { class: 'file', text: path })]),
+			fixFields(e, null, changed, true)
+		]));
+		return card;
+	}
+
+	function counts(page) {
+		var done = 0, wrong = 0;
+		page.slots.forEach(function (s) {
+			var e = review.slots[s.id];
+			if (e) { done++; if (e.status === 'wrong') wrong++; }
+		});
+		return { done: done, wrong: wrong, total: page.slots.length };
+	}
+
+	function renderNav() {
+		var list = $('nav-list');
+		list.textContent = '';
+		var sep = false;
+		scan.pages.forEach(function (p) {
+			if (!p.slots.length) return;
+			if (!p.linkedFromIndex && !sep) { list.appendChild(el('div', { class: 'sep' })); sep = true; }
+			var c = counts(p);
+			var count = el('span', { class: 'count', text: c.done + '/' + c.total });
+			if (c.wrong) { count.appendChild(document.createTextNode(' · ')); count.appendChild(el('b', { text: c.wrong + ' wrong' })); }
+			list.appendChild(el('a', { href: '#p-' + p.file, class: c.done === c.total ? 'done' : '' },
+				[el('span', { class: 'name', text: p.title }), count]));
+		});
+		list.appendChild(el('div', { class: 'sep' }));
+		var assigned = Object.keys(review.unused).filter(function (k) { return review.unused[k].belongsOn; }).length;
+		list.appendChild(el('a', { href: '#p-unused' }, [
+			el('span', { class: 'name', text: 'Unused images' }),
+			el('span', { class: 'count', text: assigned + '/' + scan.unused.length })
+		]));
+	}
+
+	function applyFilter() {
+		document.querySelectorAll('.card').forEach(function (c) {
+			var s = c.dataset.status;
+			c.hidden = !(filter === 'all' || (filter === 'todo' && s === 'todo') || (filter === 'wrong' && s === 'wrong'));
+		});
+	}
+
+	function render() {
+		var content = $('content');
+		content.textContent = '';
+		scan.pages.forEach(function (p) {
+			if (!p.slots.length) return;
+			var grid = el('div', { class: 'grid' }, p.slots.map(slotCard));
+			content.appendChild(el('section', { class: 'page', id: 'p-' + p.file }, [
+				el('div', { class: 'page-head' }, [
+					el('h2', { text: p.title }),
+					el('code', { text: p.file }),
+					el('a', { href: '/' + p.file, target: '_blank', rel: 'noopener', text: 'open page ↗' }),
+					el('button', { type: 'button', text: 'Mark remaining correct', onclick: function () {
+						p.slots.forEach(function (s) {
+							if (!review.slots[s.id]) review.slots[s.id] = { page: s.page, image: s.path, line: s.line, status: 'ok' };
+						});
+						queueSave(); render();
+					} })
+				]),
+				grid
+			]));
+		});
+		content.appendChild(el('section', { class: 'page', id: 'p-unused' }, [
+			el('div', { class: 'page-head' }, [
+				el('h2', { text: 'Unused images' }),
+				el('code', { text: 'in /images, not on any main page' })
+			]),
+			scan.unused.length
+				? el('div', { class: 'grid' }, scan.unused.map(unusedCard))
+				: el('p', { class: 'empty', text: 'None.' })
+		]));
+		renderNav();
+		applyFilter();
+	}
+
+	$('filters').addEventListener('click', function (ev) {
+		var b = ev.target.closest('button');
+		if (!b) return;
+		filter = b.dataset.f;
+		this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+		applyFilter();
+	});
+	$('zoom').addEventListener('click', function () { this.close(); });
+
+	fetch('/api/data').then(function (r) {
+		if (!r.ok) throw new Error('HTTP ' + r.status);
+		return r.json();
+	}).then(function (d) {
+		scan = d.scan;
+		review = d.review;
+		review.slots = review.slots || {};
+		review.unused = review.unused || {};
+		setState('All changes saved');
+		render();
+	}).catch(function (e) {
+		setState('Could not load (' + e.message + '). Start it with: python3 scripts/image-review.py', true);
+	});
+})();
+</script>
+</body>
+</html>
